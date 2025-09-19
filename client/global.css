@@ -101,3 +101,51 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Blynk-like gauge and panel custom styles */
+.gauge-card {
+  box-shadow: 0 8px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.04);
+  overflow: hidden;
+}
+
+.gauge-needle {
+  width: 3px;
+  height: 84px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(0,230,255,0.9));
+  transform-origin: 50% 70%;
+  border-radius: 2px;
+  box-shadow: 0 6px 18px rgba(0,230,255,0.06), 0 1px 0 rgba(255,255,255,0.02) inset;
+}
+
+.gauge-needle-base {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle at 40% 30%, rgba(255,255,255,0.9), rgba(0,0,0,0.6));
+  border-radius: 9999px;
+  box-shadow: 0 4px 12px rgba(2,6,23,0.6);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 48px; /* visually aligns with center plate */
+  pointer-events: none;
+}
+
+.glow-update {
+  animation: glowPulse 0.75s ease-in-out;
+}
+
+@keyframes glowPulse {
+  0% { box-shadow: 0 6px 30px rgba(0,230,255,0.02); }
+  40% { box-shadow: 0 10px 40px rgba(0,230,255,0.18); }
+  100% { box-shadow: 0 6px 30px rgba(0,230,255,0.02); }
+}
+
+.panel-blynk {
+  border: 1px solid rgba(255,255,255,0.04);
+  box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+}
+
+/* subtle scrollbar styling for charts */
+::-webkit-scrollbar { height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius: 8px; }
