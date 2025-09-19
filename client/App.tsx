@@ -15,6 +15,7 @@ import About from "./pages/About";
 import NavigationBar from "@/components/NavigationBar";
 import Footer from "@/components/Footer";
 import { AnimatePresence, motion } from "framer-motion";
+import type { ReactNode } from "react";
 
 const queryClient = new QueryClient();
 
@@ -47,7 +48,7 @@ const RouteTransitions = () => {
   );
 };
 
-const Page = ({ children }: { children: React.ReactNode }) => (
+const Page = ({ children }: { children: ReactNode }) => (
   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }}>
     {children}
   </motion.div>
