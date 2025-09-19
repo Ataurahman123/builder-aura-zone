@@ -49,6 +49,10 @@ export default function GaugeCard({ title, value, unit, min = 0, max, status = "
                 <stop offset="60%" stopColor={color} stopOpacity="0.95" />
                 <stop offset="100%" stopColor={color} stopOpacity="0.9" />
               </linearGradient>
+              <radialGradient id={`gaugeCenterGradient-${title.replace(/\s+/g, "-")}`} cx="50%" cy="40%">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.08)" />
+                <stop offset="60%" stopColor="rgba(7,12,22,0.75)" />
+              </radialGradient>
             </defs>
 
             <g transform={`translate(${centerX},${centerY})`}>
@@ -71,13 +75,7 @@ export default function GaugeCard({ title, value, unit, min = 0, max, status = "
               />
 
               {/* center plate */}
-              <circle r={36} fill="url(#gaugeCenterGradient)" />
-              <defs>
-                <radialGradient id="gaugeCenterGradient" cx="50%" cy="40%">
-                  <stop offset="0%" stopColor="rgba(255,255,255,0.08)" />
-                  <stop offset="60%" stopColor="rgba(7,12,22,0.75)" />
-                </radialGradient>
-              </defs>
+              <circle r={36} fill={`url(#gaugeCenterGradient-${title.replace(/\s+/g, "-")})`} />
             </g>
           </svg>
 
