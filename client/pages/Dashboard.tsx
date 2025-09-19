@@ -1,30 +1,199 @@
+import React, { useEffect, useMemo, useState } from "react";
 import GaugeCard from "@/components/GaugeCard";
-import AlertBox from "@/components/AlertBox";
 import ChartPanel from "@/components/ChartPanel";
+import AlertBox from "@/components/AlertBox";
 import useLiveMetrics from "@/hooks/useLiveMetrics";
 
+const SITES = [
+  { id: "G-047", name: "Site A-219", region: "Kabul" },
+  { id: "G-102", name: "Site B-310", region: "Kandahar" },
+  { id: "G-215", name: "Site C-014", region: "Herat" },
+];
+
 export default function Dashboard() {
-  const { metrics, status } = useLiveMetrics();
+  const { metrics } = useLiveMetrics();
+  const [selected, setSelected] = useState(SITES[0].id);
+  const [overrides, setOverrides] = useState(() => ({} as Record<string, Partial<typeof metrics>>));
+
+  // Create per-site simulated view by applying a small deterministic offset per site.
+  const siteOffset = useMemo(() => {
+    const idx = SITES.findIndex((s) => s.id === selected);
+    return (v: number, mul = 1) => {
+      // simple offset based on selected index
+      const base = (idx - 1) * 3; // -3, 0, 3
+      return Math.max(0, v + base * mul + (overrides[selected]?.["voltage"] ? 0 : 0));
+    };
+  }, [selected, overrides]);
+
+  // derive site-specific metrics
+  const siteMetrics = useMemo(() => {
+    const t = metrics;
+    const offset = SITES.findIndex((s) => s.id === selected) - 1;
+    const fuel = Math.max(0, Math.min(100, t.fuel + offset * -4 + (overrides[selected]?.fuel ?? 0)));
+    const temperature = Math.max(0, Math.min(150, t.temperature + offset * 2 + (overrides[selected]?.temperature ?? 0)));
+    const voltage = Math.max(0, Math.min(260, t.voltage + offset * 2 + (overrides[selected]?.voltage ?? 0)));
+    const current = Math.max(0, Math.min(200, t.current + offset * 1 + (overrides[selected]?.current ?? 0)));
+    const power = Math.max(0, (voltage * current) / 600);
+    const trend = t.trend.map((d, i) => ({ name: d.name, value: Math.max(0, Math.min(100, d.value + offset * 2 + (i % 3) - 1)), value2: d.value2 }));
+    const alerts = t.alerts
+      .map((a) => ({ ...a }))
+      .filter(() => true); // keep global alerts (could be filtered per-site)
+
+    return { fuel, temperature, voltage, current, power, trend, alerts };
+  }, [metrics, selected, overrides]);
+
+  const siteStatus = useMemo(() => {
+    if (siteMetrics.fuel < 10 || siteMetrics.temperature > 95) return "critical";
+    if (siteMetrics.fuel < 25 || siteMetrics.temperature > 80) return "warning";
+    return "normal";
+  }, [siteMetrics]);
+
+  // Quick control handlers (simulate start/stop/refill)
+  function handleStart() {
+    setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), current: Math.max(30, (o[selected]?.current ?? 0) + 10), voltage: Math.max(220, (o[selected]?.voltage ?? 0) + 5) } }));
+  }
+  function handleShutdown() {
+    setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), current: 0, voltage: Math.max(190, (o[selected]?.voltage ?? 0) - 10) } }));
+  }
+  function handleRefill() {
+    setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), fuel: Math.min(100, (o[selected]?.fuel ?? 0) + 25) } }));
+  }
+
+  // derive chart data
+  const fuelTrend = siteMetrics.trend.map((d, i) => ({ name: d.name, value: Math.max(0, Math.min(100, d.value + (i % 5) - 2)) }));
+  const loadTrend = siteMetrics.trend.map((d, i) => ({ name: d.name, value: Math.max(0, Math.min(50, (siteMetrics.power ?? 0) * (0.5 + (i % 5) / 10))) }));
 
   return (
     <main className="container py-10">
-      <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <GaugeCard title="Voltage" value={metrics.voltage} unit="V" max={240} status="normal" />
-        <GaugeCard title="Current" value={metrics.current} unit="A" max={20} status="normal" />
-        <GaugeCard title="Fuel Level" value={metrics.fuel} unit="%" max={100} status={status.fuel as any} />
-        <GaugeCard title="Temperature" value={metrics.temperature} unit="°C" max={120} status={status.temperature as any} />
-      </section>
-
-      <section className="grid gap-6 md:grid-cols-3 mt-6">
-        <div className="md:col-span-2">
-          <ChartPanel title="Power Consumption" data={metrics.trend} variant="area" subtitle="kWh over time" />
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div>
+          <div className="text-sm text-muted-foreground">Live Demo</div>
+          <h1 className="text-2xl md:text-3xl font-semibold">Site Dashboard — {SITES.find(s => s.id === selected)?.name}</h1>
+          <div className="text-xs text-muted-foreground mt-1">Region: {SITES.find(s => s.id === selected)?.region}</div>
         </div>
-        <AlertBox alerts={metrics.alerts} />
-      </section>
 
-      <section className="grid gap-6 md:grid-cols-2 mt-6">
-        <ChartPanel title="Generator Load" data={metrics.trend.map(d => ({...d, value: d.value2! }))} variant="line" subtitle="% load" />
-        <ChartPanel title="Fuel Usage" data={metrics.trend.map((d,i)=> ({ name: d.name, value: Math.max(0, 100 - i - (100 - (metrics.fuel))) }))} variant="bar" subtitle="% remaining" />
+        <div className="flex items-center gap-3">
+          <div className="hidden md:flex items-center rounded-lg overflow-hidden border bg-card/20">
+            {SITES.map((s) => (
+              <button key={s.id} onClick={() => setSelected(s.id)} className={"px-4 py-2 text-sm font-medium " + (s.id === selected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-card/30")}>{s.name}</button>
+            ))}
+          </div>
+
+          <div className="md:ml-4">
+            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold border ${siteStatus === "critical" ? "bg-red-900/20 text-red-300 border-red-700" : siteStatus === "warning" ? "bg-yellow-900/20 text-yellow-300 border-yellow-700" : "bg-cyan-900/10 text-cyan-200 border-cyan-700"}`}>
+              <span>{siteStatus === "critical" ? "Critical" : siteStatus === "warning" ? "Warning" : "Normal"}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="panel-blynk p-5 rounded-2xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-xl font-semibold">Live Generator Overview</h3>
+                <div className="text-sm text-muted-foreground mt-1">Site: {SITES.find(s => s.id === selected)?.name} • Updated {new Date().toLocaleTimeString()}</div>
+              </div>
+
+              <div className="text-right">
+                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold border ${siteStatus === "critical" ? "bg-red-900/20 text-red-300 border-red-700" : siteStatus === "warning" ? "bg-yellow-900/20 text-yellow-300 border-yellow-700" : "bg-emerald-900/30 text-emerald-300 border-emerald-700"}`}>
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><circle cx="12" cy="12" r="10" /></svg>
+                  <span>{siteStatus === "critical" ? "Critical" : siteStatus === "warning" ? "Warning" : "Normal"}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <GaugeCard title="Voltage" value={siteMetrics.voltage} unit="V" max={260} status={siteStatus as any} />
+              <GaugeCard title="Current" value={siteMetrics.current} unit="A" max={200} status={siteStatus as any} />
+              <GaugeCard title="Power" value={siteMetrics.power} unit="kW" max={50} status={siteStatus as any} />
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">Fuel Level</div>
+                <div className="text-2xl font-bold mt-2">{Math.round(siteMetrics.fuel)}%</div>
+                <div className="text-xs text-muted-foreground mt-1">Est runtime: {Math.max(0.1, (siteMetrics.fuel / Math.max(0.1, siteMetrics.power)))?.toFixed(1)} hrs</div>
+              </div>
+
+              <div className="rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">Running Hours</div>
+                <div className="text-2xl font-bold mt-2">{Math.round(metrics.load * 10)} hrs</div>
+                <div className="text-xs text-muted-foreground mt-1">Since last service: 120 hrs</div>
+              </div>
+
+              <div className="rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">Temperature</div>
+                <div className="text-2xl font-bold mt-2">{Math.round(siteMetrics.temperature)}°C</div>
+                <div className="text-xs text-muted-foreground mt-1">Engine head / oil</div>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ChartPanel title="Fuel Consumption (24h)" data={fuelTrend} variant="area" subtitle="%" />
+              <ChartPanel title="Load Usage (24h)" data={loadTrend} variant="line" subtitle="kW" />
+            </div>
+          </div>
+
+          <div className="panel-blynk p-6 rounded-2xl">
+            <h3 className="text-lg font-semibold mb-4">Analytics & AI Insights</h3>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">AI insight</div>
+                <div className="mt-2 text-lg font-semibold">Generator {selected} predicted to need maintenance in 240 hrs — schedule service.</div>
+              </div>
+              <div className="rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">Fuel vs baseline</div>
+                <div className="mt-2 text-sm text-muted-foreground">Current fuel burn is {Math.round(metrics.load)}% above baseline during peak hours — consider load balancing.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside className="space-y-6">
+          <div className="rounded-lg border p-4 bg-card/20">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-sm text-muted-foreground">System Status</div>
+                <div className="font-semibold mt-1">{SITES.find(s => s.id === selected)?.name}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-muted-foreground">Uptime</div>
+                <div className="font-semibold">{Math.floor(Math.random() * 30)}d {Math.floor(Math.random() * 24)}h</div>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <AlertBox alerts={siteMetrics.alerts as any} />
+            </div>
+          </div>
+
+          <div className="rounded-lg border p-4 bg-card/20">
+            <div className="text-sm text-muted-foreground">Quick Controls</div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={handleShutdown} className="flex-1 btn-outline">Shutdown</button>
+              <button onClick={handleStart} className="flex-1 btn-primary">Start</button>
+            </div>
+            <div className="mt-3">
+              <button onClick={handleRefill} className="w-full btn-ghost">Refill Fuel</button>
+            </div>
+          </div>
+
+          <div className="rounded-lg border p-4 bg-card/20">
+            <div className="text-sm text-muted-foreground">Health Summary</div>
+            <div className="mt-3">
+              <div className="flex justify-between"><div className="text-xs text-muted-foreground">Engine</div><div className="font-semibold">OK</div></div>
+              <div className="flex justify-between mt-2"><div className="text-xs text-muted-foreground">Battery</div><div className="font-semibold">12.6 V</div></div>
+              <div className="text-xs text-muted-foreground mt-3">Last maintenance: 2025-08-24</div>
+            </div>
+          </div>
+
+          <div className="rounded-lg border p-4 bg-card/20">
+            <div className="text-sm text-muted-foreground">Pricing hint</div>
+            <div className="mt-2 font-semibold">$50–$80 / site / month (pilot → scale)</div>
+          </div>
+        </aside>
       </section>
     </main>
   );
