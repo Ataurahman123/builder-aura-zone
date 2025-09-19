@@ -71,7 +71,13 @@ export default function GaugeCard({ title, value, unit, min = 0, max, status = "
               />
 
               {/* center plate */}
-              <circle r={36} fill="rgba(7,12,22,0.7)" stroke="rgba(255,255,255,0.02)" strokeWidth={1} />
+              <circle r={36} fill="url(#gaugeCenterGradient)" />
+              <defs>
+                <radialGradient id="gaugeCenterGradient" cx="50%" cy="40%">
+                  <stop offset="0%" stopColor="rgba(255,255,255,0.08)" />
+                  <stop offset="60%" stopColor="rgba(7,12,22,0.75)" />
+                </radialGradient>
+              </defs>
             </g>
           </svg>
 
