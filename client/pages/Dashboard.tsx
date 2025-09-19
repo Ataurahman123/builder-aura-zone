@@ -210,12 +210,20 @@ export default function Dashboard() {
           <div className="rounded-lg border p-4 bg-card/20">
             <div className="text-sm text-muted-foreground">Quick Controls</div>
             <div className="mt-3 flex gap-2">
-              <button onClick={handleShutdown} className="flex-1 btn-outline">Shutdown</button>
-              <button onClick={handleStart} className="flex-1 btn-primary">Start</button>
+              <button onClick={handleShutdown} className="flex-1 btn-outline">{siteState[selected]?.loading ? <span className="spinner" /> : 'Shutdown'}</button>
+              <button onClick={handleStart} className="flex-1 btn-primary">{siteState[selected]?.loading ? <span className="spinner" /> : 'Start'}</button>
             </div>
             <div className="mt-3">
               <button onClick={handleRefill} className="w-full btn-ghost">Refill Fuel</button>
             </div>
+            {siteStatus === 'critical' && !siteState[selected]?.repairing && (
+              <div className="mt-3">
+                <button onClick={handleRepair} className="w-full btn-primary">Repair Site</button>
+              </div>
+            )}
+            {siteState[selected]?.repairing && (
+              <div className="mt-3 flex items-center gap-3"><div className="spinner" /> <div className="text-sm text-muted-foreground">Repairing…</div></div>
+            )}
           </div>
 
           <div className="rounded-lg border p-4 bg-card/20">
