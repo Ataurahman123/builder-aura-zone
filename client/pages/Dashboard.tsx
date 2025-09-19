@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import GaugeCard from "@/components/GaugeCard";
 import ChartPanel from "@/components/ChartPanel";
 import AlertBox from "@/components/AlertBox";
