@@ -82,6 +82,9 @@ export default {
         },
       },
       animation: {
+        "float-slow": "float-slow 6s ease-in-out infinite",
+        shine: "shine 2.5s linear infinite",
+        "pulse-glow": "pulse-glow 3s ease-in-out infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },
