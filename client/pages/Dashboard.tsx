@@ -49,9 +49,11 @@ export default function Dashboard() {
     const current = Math.max(0, Math.min(200, t.current + offset * 1 + (overrides[selected]?.current ?? 0)));
     const power = Math.max(0, (voltage * current) / 600);
     const trend = t.trend.map((d, i) => ({ name: d.name, value: Math.max(0, Math.min(100, d.value + offset * 2 + (i % 3) - 1)), value2: d.value2 }));
-    const alerts = t.alerts
-      .map((a) => ({ ...a }))
-      .filter(() => true); // keep global alerts (could be filtered per-site)
+    const alerts = [] as any[];
+    if (fuel < 10) alerts.push({ id: `${selected}-fuel`, type: 'low_fuel', message: `Fuel critically low: ${Math.round(fuel)}%`, severity: 'critical' });
+    else if (fuel < 25) alerts.push({ id: `${selected}-fuel`, type: 'low_fuel', message: `Fuel low: ${Math.round(fuel)}%`, severity: 'warning' });
+    if (temperature > 95) alerts.push({ id: `${selected}-temp`, type: 'overheat', message: `Temperature high: ${Math.round(temperature)}°C`, severity: temperature > 105 ? 'critical' : 'warning' });
+    if (power > 45) alerts.push({ id: `${selected}-load`, type: 'overload', message: `High power draw: ${Math.round(power)} kW`, severity: 'warning' });
 
     return { fuel, temperature, voltage, current, power, trend, alerts };
   }, [metrics, selected, overrides]);
