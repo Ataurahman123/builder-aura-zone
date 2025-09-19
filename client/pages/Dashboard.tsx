@@ -1,19 +1,33 @@
 import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import GaugeCard from "@/components/GaugeCard";
 import ChartPanel from "@/components/ChartPanel";
 import AlertBox from "@/components/AlertBox";
 import useLiveMetrics from "@/hooks/useLiveMetrics";
 
 const SITES = [
-  { id: "G-047", name: "Site A-219", region: "Kabul" },
-  { id: "G-102", name: "Site B-310", region: "Kandahar" },
-  { id: "G-215", name: "Site C-014", region: "Herat" },
+  { id: "G-047", name: "Site A-219", region: "Kabul", rating_kva: 20 },
+  { id: "G-102", name: "Site B-310", region: "Kandahar", rating_kva: 20 },
+  { id: "G-215", name: "Site C-014", region: "Herat", rating_kva: 20 },
 ];
 
 export default function Dashboard() {
   const { metrics } = useLiveMetrics();
   const [selected, setSelected] = useState(SITES[0].id);
-  const [overrides, setOverrides] = useState(() => ({} as Record<string, Partial<typeof metrics>>));
+  // seed overrides: make site B-310 (index 1) critical by default
+  const [overrides, setOverrides] = useState(() => ({
+    "G-102": { fuel: 6, temperature: 110 },
+  } as Record<string, Partial<typeof metrics>>));
+
+  // per-site state: running / repairing / loading
+  const [siteState, setSiteState] = useState<Record<string, { running: boolean; repairing: boolean; loading?: boolean }>>(() =>
+    SITES.reduce((acc, s) => {
+      acc[s.id] = { running: true, repairing: false };
+      // mark site B-310 as degraded
+      if (s.id === "G-102") acc[s.id].running = true;
+      return acc;
+    }, {} as Record<string, { running: boolean; repairing: boolean; loading?: boolean }>)
+  );
 
   // Create per-site simulated view by applying a small deterministic offset per site.
   const siteOffset = useMemo(() => {
