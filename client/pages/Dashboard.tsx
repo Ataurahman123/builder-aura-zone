@@ -29,6 +29,8 @@ export default function Dashboard() {
     }, {} as Record<string, { running: boolean; repairing: boolean; loading?: boolean }>)
   );
 
+  const [detailOpen, setDetailOpen] = useState(false);
+
   // Create per-site simulated view by applying a small deterministic offset per site.
   const siteOffset = useMemo(() => {
     const idx = SITES.findIndex((s) => s.id === selected);
@@ -123,6 +125,9 @@ export default function Dashboard() {
             <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold border ${siteStatus === "critical" ? "bg-red-900/20 text-red-300 border-red-700" : siteStatus === "warning" ? "bg-yellow-900/20 text-yellow-300 border-yellow-700" : "bg-cyan-900/10 text-cyan-200 border-cyan-700"}`}>
               <span>{siteStatus === "critical" ? "Critical" : siteStatus === "warning" ? "Warning" : "Normal"}</span>
             </div>
+          </div>
+          <div className="ml-4">
+            <button onClick={() => setDetailOpen(true)} className="btn-outline">Open Generator Details</button>
           </div>
         </div>
       </div>
@@ -243,6 +248,54 @@ export default function Dashboard() {
           </div>
         </aside>
       </section>
+
+      {/* Sliding generator detail panel */}
+      {detailOpen && (
+        <div className="fixed inset-0 z-50 flex">
+          <div className="flex-1 bg-black/40" onClick={() => setDetailOpen(false)} />
+          <div className="w-[760px] bg-card/10 backdrop-blur-lg border-l border-white/6 p-6 overflow-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <div className="text-sm text-muted-foreground">Generator Detail</div>
+                <div className="font-semibold text-lg">{selected} — {SITES.find(s => s.id === selected)?.name}</div>
+              </div>
+              <button onClick={() => setDetailOpen(false)} className="btn-ghost">Close</button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">Status</div>
+                <div className="mt-2 font-semibold">{siteStatus}</div>
+                <div className="mt-4">
+                  <button onClick={handleShutdown} className="btn-outline mr-2">{siteState[selected]?.loading ? <span className="spinner"/> : 'Shutdown'}</button>
+                  <button onClick={handleStart} className="btn-primary">{siteState[selected]?.loading ? <span className="spinner"/> : 'Start'}</button>
+                </div>
+              </div>
+
+              <div className="rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">Controls</div>
+                <div className="mt-3">
+                  <button onClick={handleRefill} className="btn-ghost">Refill Fuel</button>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 rounded-lg border p-4 bg-card/20">
+                <div className="text-sm text-muted-foreground">Live Metrics</div>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>Voltage: <span className="font-semibold">{Math.round(siteMetrics.voltage)} V</span></div>
+                  <div>Current: <span className="font-semibold">{Math.round(siteMetrics.current)} A</span></div>
+                  <div>Power: <span className="font-semibold">{Math.round(siteMetrics.power)} kW</span></div>
+                  <div>Fuel: <span className="font-semibold">{Math.round(siteMetrics.fuel)} %</span></div>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 rounded-lg border p-4 bg-card/20">
+                <ChartPanel title="Voltage trend" data={siteMetrics.trend.map((d) => ({ name: d.name, value: d.value }))} variant="line" />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }
