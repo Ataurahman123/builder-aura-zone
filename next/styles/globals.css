@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{
+  --background: 220 30% 5%;
+  --foreground: 210 40% 98%;
+  --card: 220 35% 7.5%;
+  --card-foreground: 210 40% 98%;
+  --primary: 190 100% 50%;
+  --primary-foreground: 220 35% 7.5%;
+  --muted: 220 30% 18%;
+  --muted-foreground: 215 20% 70%;
+  --border: 220 30% 18%;
+  --ring: 190 100% 50%;
+  --radius: 0.75rem;
+}
+
+.dark { /* dark vars same as root for this theme */ }
+
+@layer base{
+  *{ @apply border-border; }
+  body{ @apply bg-background text-foreground font-sans; }
+}
+
+/* small utilities */
+.bg-neon { background: linear-gradient(90deg, rgba(0,230,255,0.12), rgba(124,58,237,0.06)); }
+.card-glow { box-shadow: 0 6px 24px rgba(2,6,23,0.6); }
