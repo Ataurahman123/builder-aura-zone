@@ -62,15 +62,39 @@ export default function Dashboard() {
     return "normal";
   }, [siteMetrics]);
 
-  // Quick control handlers (simulate start/stop/refill)
+  // Quick control handlers (simulate start/stop/refill) with loading sequences
+  function setSiteLoading(id: string, loading: boolean) {
+    setSiteState((s) => ({ ...s, [id]: { ...(s[id] || { running: true, repairing: false }), loading } }));
+  }
+
   function handleStart() {
-    setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), current: Math.max(30, (o[selected]?.current ?? 0) + 10), voltage: Math.max(220, (o[selected]?.voltage ?? 0) + 5) } }));
+    // simulate a start sequence
+    setSiteLoading(selected, true);
+    setTimeout(() => {
+      setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), current: Math.max(30, (o[selected]?.current ?? 0) + 30), voltage: Math.max(220, (o[selected]?.voltage ?? 0) + 10), } }));
+      setSiteState((s) => ({ ...s, [selected]: { ...(s[selected] || {}), running: true, loading: false } }));
+    }, 1800);
   }
   function handleShutdown() {
-    setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), current: 0, voltage: Math.max(190, (o[selected]?.voltage ?? 0) - 10) } }));
+    // simulate shutdown cooldown
+    setSiteLoading(selected, true);
+    setTimeout(() => {
+      setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), current: 0, voltage: Math.max(180, (o[selected]?.voltage ?? 0) - 40) } }));
+      setSiteState((s) => ({ ...s, [selected]: { ...(s[selected] || {}), running: false, loading: false } }));
+    }, 1800);
   }
   function handleRefill() {
     setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), fuel: Math.min(100, (o[selected]?.fuel ?? 0) + 25) } }));
+  }
+
+  function handleRepair() {
+    // only for critical sites - simulate a repair workflow
+    setSiteState((s) => ({ ...s, [selected]: { ...(s[selected] || {}), repairing: true } }));
+    // simulate repair progress
+    setTimeout(() => {
+      setOverrides((o) => ({ ...o, [selected]: { ...(o[selected] || {}), fuel: Math.min(100, (o[selected]?.fuel ?? 0) + 60), temperature: Math.max(45, (o[selected]?.temperature ?? 0) - 45) } }));
+      setSiteState((s) => ({ ...s, [selected]: { ...(s[selected] || {}), repairing: false, running: true } }));
+    }, 3000);
   }
 
   // derive chart data
